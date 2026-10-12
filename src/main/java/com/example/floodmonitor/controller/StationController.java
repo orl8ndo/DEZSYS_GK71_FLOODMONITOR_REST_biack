@@ -32,4 +32,8 @@ public class StationController {
             .map(ResponseEntity::ok)
             .orElse(ResponseEntity.notFound().build());
     }
+    @GetMapping("/stations/count")
+    public ResponseEntity<Integer> getStationsCount() {
+        return ResponseEntity.ok(simulationService.getStationsCount());
+    }
 }

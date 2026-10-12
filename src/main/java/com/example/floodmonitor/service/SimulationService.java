@@ -43,4 +43,7 @@ public class SimulationService {
             .filter(s -> s.getId().equals(id))
             .findFirst();
     }
+    public Integer getStationsCount() {
+        return STATION_NAMES.length;
+    }
 }

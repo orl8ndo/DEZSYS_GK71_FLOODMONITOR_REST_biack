@@ -4,10 +4,7 @@ import com.example.floodmonitor.model.Station;
 import com.example.floodmonitor.service.SimulationService;
 
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -35,5 +32,9 @@ public class StationController {
     @GetMapping("/stations/count")
     public ResponseEntity<Integer> getStationsCount() {
         return ResponseEntity.ok(simulationService.getStationsCount());
+    }
+    @PostMapping("/stations")
+    public ResponseEntity<Station> createStation(@RequestBody Station station) {
+        return ResponseEntity.ok(station);
     }
 }

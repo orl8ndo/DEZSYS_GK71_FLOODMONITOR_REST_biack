@@ -7,16 +7,18 @@ public class Station {
     private double waterLevel;
     private double waterTemperature;
     private String unit;
+    private double waterflow;
 
     public Station() {}
 
-    public Station(String id, String stationName, String timestamp, double waterLevel, double waterTemperature, String unit) {
+    public Station(String id, String stationName, String timestamp, double waterLevel, double waterTemperature, String unit, double waterflow) {
         this.id = id;
         this.stationName = stationName;
         this.timestamp = timestamp;
         this.waterLevel = waterLevel;
         this.waterTemperature = waterTemperature;
         this.unit = unit;
+        this.waterflow = waterflow;
     }
 
     public String getId() { return id; }
@@ -31,4 +33,6 @@ public class Station {
     public void setWaterTemperature(double waterTemperature) { this.waterTemperature = waterTemperature; }
     public String getUnit() { return unit; }
     public void setUnit(String unit) { this.unit = unit; }
+    public double getWaterflow() { return waterflow; }
+    public void setWaterflow(double waterflow) { this.waterflow = waterflow; }
 }

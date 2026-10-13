@@ -144,4 +144,22 @@ public class SimulationService {
     public List<Station> getAllStations() {
         return stations;
     }
+    public void updateWarningLevel(Station station) {
+        WarningLevel warningLevel = WarningLevel.NORMAL;
+
+        if (station.getWaterLevel() >= 4.5 ||
+                station.getBatteryLevel() < 10 ||
+                station.getWaterflow() >= 8) {
+
+            warningLevel = WarningLevel.CRITICAL;
+
+        } else if (station.getWaterLevel() >= 3.5 ||
+                station.getBatteryLevel() < 20 ||
+                station.getWaterflow() >= 5) {
+
+            warningLevel = WarningLevel.WARNING;
+        }
+
+        station.setWarningLevel(warningLevel);
+    }
 }

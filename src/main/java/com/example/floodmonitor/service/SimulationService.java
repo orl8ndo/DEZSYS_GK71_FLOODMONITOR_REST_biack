@@ -1,6 +1,7 @@
 package com.example.floodmonitor.service;
 
 import com.example.floodmonitor.model.Station;
+import com.example.floodmonitor.model.Status;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
@@ -29,24 +30,96 @@ public class SimulationService {
 
         for (int i = 0; i < STATION_NAMES.length; i++) {
             Station station = new Station();
+
             station.setId(String.valueOf(i + 1));
             station.setStationName(STATION_NAMES[i]);
             station.setTimestamp(timestamp);
-            station.setWaterLevel(Math.round((0.5 + random.nextDouble() * 4.5) * 100.0) / 100.0);
-            station.setWaterTemperature(Math.round((4.0 + random.nextDouble() * 16.0) * 10.0) / 10.0);
+
+            station.setWaterLevel(
+                    Math.round((0.5 + random.nextDouble() * 4.5) * 100.0) / 100.0
+            );
+
+            station.setWaterTemperature(
+                    Math.round((4.0 + random.nextDouble() * 16.0) * 10.0) / 10.0
+            );
+
             station.setUnit("m");
+
+            station.setWaterflow(
+                    Math.round(random.nextDouble() * 10.0 * 100.0) / 100.0
+            );
+
+            station.setDischarge(
+                    Math.round(random.nextDouble() * 5.0 * 100.0) / 100.0
+            );
+
+            station.setBatteryLevel(
+                    Math.round((70.0 + random.nextDouble() * 30.0) * 10.0) / 10.0
+            );
+
+            station.setPrecipitation(
+                    Math.round(random.nextDouble() * 20.0 * 10.0) / 10.0
+            );
+
+            station.setStatus(Status.ACTIVE);
+
             stations.add(station);
         }
 
         return stations;
     }
 
-    @Scheduled(fixedRate = 10000)
+    @Scheduled(fixedRate = 500)
     public List<Station> simulateStations() {
         int i = 0;
-        for(Station station :  stations) {
-            stations.get(i).setWaterLevel(stations.get(i).getWaterLevel() + (random.nextDouble() * 2 - 1)/100);
+        for (Station station : stations) {
+
+            // Deaktivierte oder ausgefallene Stationen überspringen
+            if (station.getStatus() == Status.INACTIVE ||
+                    station.getStatus() == Status.FAILED) {
+                continue;
+            }
+
+            // Zeitstempel aktualisieren
+            station.setTimestamp(
+                    LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME)
+            );
+
+            // Akkustand zwischen 0 und 100 halten
+            double batteryLevel = station.getBatteryLevel() - 0.1;
+            batteryLevel = Math.max(0, Math.min(100, batteryLevel));
+            station.setBatteryLevel(batteryLevel);
+
+            // 5. Bei niedrigem Akkustand eventuell Wartung erforderlich
+            if (batteryLevel < 10) {
+                station.setStatus(Status.MAINTENANCE);
+                continue;
+            }
+
+            // Wasserstand abhängig vom Niederschlag verändern
+            double waterLevel = station.getWaterLevel();
+
+            // Kleine, kontinuierliche Schwankungen
+            waterLevel += (random.nextDouble() * 2 - 1) * 0.01;
+
+            // Starker Niederschlag erhöht den Wasserstand tendenziell
+            if (station.getPrecipitation() > 10) {
+                waterLevel += 0.05;
+            }
+
+            // Wasserstand darf nicht negativ sein
+            waterLevel = Math.max(0, waterLevel);
+            station.setWaterLevel(waterLevel);
+
+            // Höherer Wasserstand bedeutet höhere Durchflussmenge
+            station.setWaterflow(waterLevel * 2);
+
+            // Wassertemperatur leicht verändern
+            double temperature = station.getWaterTemperature();
+            temperature += (random.nextDouble() * 2 - 1) * 0.01;
+            station.setWaterTemperature(temperature);
         }
+
         return stations;
     }
 

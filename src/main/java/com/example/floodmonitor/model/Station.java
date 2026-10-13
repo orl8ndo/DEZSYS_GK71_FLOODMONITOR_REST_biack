@@ -8,10 +8,13 @@ public class Station {
     private double waterTemperature;
     private String unit;
     private double waterflow;
+    private double discharge;
+    private double batteryLevel;
+    private double precipitation; //Niederschlag
 
     public Station() {}
 
-    public Station(String id, String stationName, String timestamp, double waterLevel, double waterTemperature, String unit, double waterflow) {
+    public Station(String id, String stationName, String timestamp, double waterLevel, double waterTemperature, String unit, double waterflow, double discharge, double batteryLevel, double precipitation) {
         this.id = id;
         this.stationName = stationName;
         this.timestamp = timestamp;
@@ -19,6 +22,9 @@ public class Station {
         this.waterTemperature = waterTemperature;
         this.unit = unit;
         this.waterflow = waterflow;
+        this.discharge = discharge;
+        this.batteryLevel = batteryLevel;
+        this.precipitation = precipitation;
     }
 
     public String getId() { return id; }
@@ -35,4 +41,10 @@ public class Station {
     public void setUnit(String unit) { this.unit = unit; }
     public double getWaterflow() { return waterflow; }
     public void setWaterflow(double waterflow) { this.waterflow = waterflow; }
+    public double getDischarge() { return discharge; }
+    public void setDischarge(double discharge) { this.discharge = discharge; }
+    public double getBatteryLevel() { return batteryLevel; }
+    public void setBatteryLevel(double batteryLevel) { this.batteryLevel = batteryLevel; }
+    public double getPrecipitation() { return precipitation; }
+    public void setPrecipitation(double precipitation) { this.precipitation = precipitation; }
 }

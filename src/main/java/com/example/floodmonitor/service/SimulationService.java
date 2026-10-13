@@ -1,6 +1,7 @@
 package com.example.floodmonitor.service;
 
 import com.example.floodmonitor.model.Station;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -37,6 +38,15 @@ public class SimulationService {
             stations.add(station);
         }
 
+        return stations;
+    }
+
+    @Scheduled(fixedRate = 10000)
+    public List<Station> simulateStations() {
+        int i = 0;
+        for(Station station :  stations) {
+            stations.get(i).setWaterLevel(stations.get(i).getWaterLevel() + (random.nextDouble() * 2 - 1)/100);
+        }
         return stations;
     }
 

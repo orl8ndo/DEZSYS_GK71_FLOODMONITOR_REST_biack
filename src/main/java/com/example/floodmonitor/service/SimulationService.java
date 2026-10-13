@@ -2,6 +2,7 @@ package com.example.floodmonitor.service;
 
 import com.example.floodmonitor.model.Station;
 import com.example.floodmonitor.model.Status;
+import com.example.floodmonitor.model.WarningLevel;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
@@ -62,6 +63,8 @@ public class SimulationService {
             );
 
             station.setStatus(Status.ACTIVE);
+
+            station.setWarningLevel(WarningLevel.NORMAL);
 
             stations.add(station);
         }

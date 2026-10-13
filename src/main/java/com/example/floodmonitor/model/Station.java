@@ -12,10 +12,11 @@ public class Station {
     private double batteryLevel;
     private double precipitation; //Niederschlag
     private Status status;
+    private WarningLevel warningLevel;
 
     public Station() {}
 
-    public Station(String id, String stationName, String timestamp, double waterLevel, double waterTemperature, String unit, double waterflow, double discharge, double batteryLevel, double precipitation,Status status) {
+    public Station(String id, String stationName, String timestamp, double waterLevel, double waterTemperature, String unit, double waterflow, double discharge, double batteryLevel, double precipitation,Status status, WarningLevel warningLevel) {
         this.id = id;
         this.stationName = stationName;
         this.timestamp = timestamp;
@@ -27,6 +28,7 @@ public class Station {
         this.batteryLevel = batteryLevel;
         this.precipitation = precipitation;
         this.status = status;
+        this.warningLevel = warningLevel;
     }
 
     public String getId() { return id; }
@@ -51,4 +53,6 @@ public class Station {
     public void setPrecipitation(double precipitation) { this.precipitation = precipitation; }
     public void setStatus(Status status) { this.status = status; }
     public Status getStatus() { return status; }
+    public WarningLevel getWarningLevel() { return warningLevel; }
+    public void setWarningLevel(WarningLevel warningLevel) { this.warningLevel = warningLevel; }
 }

@@ -20,6 +20,8 @@ public class SimulationService {
 
     private final Random random = new Random();
 
+    private final List<Station> stations = generateStations();
+
     public List<Station> generateStations() {
         List<Station> stations = new ArrayList<>();
         String timestamp = LocalDateTime.now().format(DateTimeFormatter.ISO_LOCAL_DATE_TIME);
@@ -38,12 +40,22 @@ public class SimulationService {
         return stations;
     }
 
+    public List<Station> addStation(Station station) {
+        if (station != null) {
+            stations.add(station);
+        };
+        return stations;
+    }
+
     public Optional<Station> getStationById(String id) {
-        return generateStations().stream()
+        return stations.stream()
             .filter(s -> s.getId().equals(id))
             .findFirst();
     }
     public Integer getStationsCount() {
         return STATION_NAMES.length;
+    }
+    public List<Station> getAllStations() {
+        return stations;
     }
 }

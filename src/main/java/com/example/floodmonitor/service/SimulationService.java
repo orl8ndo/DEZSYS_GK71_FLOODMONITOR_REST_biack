@@ -189,13 +189,20 @@ public class SimulationService {
     }
 
     public List<Station> addStation(Station station) {
-        if (station != null) {
-            updateWarningLevel(station);
-            stations.add(station);
-            Deque<Station> measurements = new ArrayDeque<>();
-            measurements.addLast(copyStation(station));
-            stationHistory.put(station.getId(), measurements);
-        };
+        if (station == null || station.getId() == null || station.getId().isBlank()) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "Station and station ID are required");
+        }
+        if (getStationById(station.getId()).isPresent()) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Station " + station.getId() + " already exists");
+        }
+
+        updateWarningLevel(station);
+        stations.add(station);
+        Deque<Station> measurements = new ArrayDeque<>();
+        measurements.addLast(copyStation(station));
+        stationHistory.put(station.getId(), measurements);
         return stations;
     }
 

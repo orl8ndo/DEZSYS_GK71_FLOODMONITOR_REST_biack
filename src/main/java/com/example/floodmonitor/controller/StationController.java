@@ -4,8 +4,10 @@ import com.example.floodmonitor.model.Station;
 import com.example.floodmonitor.model.WarningLevel;
 import com.example.floodmonitor.service.SimulationService;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -34,14 +36,16 @@ public class StationController {
     public ResponseEntity<Station> getStationById(@PathVariable String id) {
         return simulationService.getStationById(id)
             .map(ResponseEntity::ok)
-            .orElse(ResponseEntity.notFound().build());
+            .orElseThrow(() -> new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "Station " + id + " was not found"));
     }
     // TODO
     @GetMapping("/stations/{id}/measurements/latest")
     public ResponseEntity<Station> getStationByIdLatestMeasurement(@PathVariable String id) {
         return simulationService.getStationById(id)
                 .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Station " + id + " was not found"));
     }
     @GetMapping("/stations/{id}/measurements")
     public ResponseEntity<List<Station>> getStationByIdHistoricalData(
@@ -51,7 +55,8 @@ public class StationController {
             @RequestParam(required = false) Integer limit) {
         return simulationService.getStationHistoricalData(id, from, to, limit)
                 .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Station " + id + " was not found"));
     }
     @GetMapping("/alerts")
     public ResponseEntity<Integer> getStationAlerts() {
@@ -64,6 +69,6 @@ public class StationController {
     @PostMapping("/stations")
     public ResponseEntity<Station> createStation(@RequestBody Station station) {
         simulationService.addStation(station);
-        return ResponseEntity.ok(station);
+        return ResponseEntity.status(HttpStatus.CREATED).body(station);
     }
 }

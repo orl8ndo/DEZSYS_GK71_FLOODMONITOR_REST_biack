@@ -1,6 +1,7 @@
 package com.example.floodmonitor.controller;
 
 import com.example.floodmonitor.model.Station;
+import com.example.floodmonitor.model.WarningLevel;
 import com.example.floodmonitor.service.SimulationService;
 
 import org.springframework.http.ResponseEntity;
@@ -22,8 +23,11 @@ public class StationController {
     }
 
     @GetMapping("/stations")
-    public List<Station> getStations() {
-        return simulationService.getAllStations();
+    public List<Station> getStations(
+            @RequestParam(required = false) String river,
+            @RequestParam(required = false) Boolean isActive,
+            @RequestParam(required = false) WarningLevel warningLevel) {
+        return simulationService.getStations(river, isActive, warningLevel);
     }
 
     @GetMapping("/stations/{id}")
@@ -39,17 +43,19 @@ public class StationController {
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
-    // TODO
     @GetMapping("/stations/{id}/measurements")
-    public ResponseEntity<List<Station>> getStationByIdHistoricalData(@PathVariable String id) {
-        return simulationService.getStationHistoricalData(id)
+    public ResponseEntity<List<Station>> getStationByIdHistoricalData(
+            @PathVariable String id,
+            @RequestParam(required = false) String from,
+            @RequestParam(required = false) String to,
+            @RequestParam(required = false) Integer limit) {
+        return simulationService.getStationHistoricalData(id, from, to, limit)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
-    // TODO
     @GetMapping("/alerts")
     public ResponseEntity<Integer> getStationAlerts() {
-        return null;
+        return ResponseEntity.ok(simulationService.getStationAlertsCount());
     }
     @GetMapping("/stations/count")
     public ResponseEntity<Integer> getStationsCount() {

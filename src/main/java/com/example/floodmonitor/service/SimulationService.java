@@ -5,9 +5,14 @@ import com.example.floodmonitor.model.Status;
 import com.example.floodmonitor.model.WarningLevel;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -23,6 +28,10 @@ public class SimulationService {
     private static final String[] STATION_NAMES = {
         "Station Vienna", "Station Linz", "Station Salzburg",
         "Station Graz", "Station Innsbruck"
+    };
+
+    private static final String[] STATION_RIVERS = {
+        "Donau", "Donau", "Salzach", "Mur", "Inn"
     };
 
     private final Random random = new Random();
@@ -43,7 +52,7 @@ public class SimulationService {
     }
 
     private Station copyStation(Station station) {
-        return new Station(
+        Station copy = new Station(
                 station.getId(),
                 station.getStationName(),
                 station.getTimestamp(),
@@ -57,6 +66,8 @@ public class SimulationService {
                 station.getStatus(),
                 station.getWarningLevel()
         );
+        copy.setRiver(station.getRiver());
+        return copy;
     }
 
     private void recordMeasurement(Station station) {
@@ -80,6 +91,7 @@ public class SimulationService {
 
             station.setId(String.valueOf(i + 1));
             station.setStationName(STATION_NAMES[i]);
+            station.setRiver(STATION_RIVERS[i]);
             station.setTimestamp(timestamp);
 
             station.setWaterLevel(
@@ -110,7 +122,7 @@ public class SimulationService {
 
             station.setStatus(Status.ACTIVE);
 
-            station.setWarningLevel(WarningLevel.NORMAL);
+            updateWarningLevel(station);
 
             stations.add(station);
         }
@@ -118,7 +130,7 @@ public class SimulationService {
         return stations;
     }
 
-    @Scheduled(fixedRate = 500)
+    @Scheduled(fixedRate = 1000)
     public List<Station> simulateStations() {
         for (Station station : stations) {
 
@@ -141,6 +153,8 @@ public class SimulationService {
             // 5. Bei niedrigem Akkustand eventuell Wartung erforderlich
             if (batteryLevel < 10) {
                 station.setStatus(Status.MAINTENANCE);
+                updateWarningLevel(station);
+                recordMeasurement(station);
                 continue;
             }
 
@@ -167,6 +181,7 @@ public class SimulationService {
             temperature += (random.nextDouble() * 2 - 1) * 0.01;
             station.setWaterTemperature(temperature);
 
+            updateWarningLevel(station);
             recordMeasurement(station);
         }
 
@@ -175,6 +190,7 @@ public class SimulationService {
 
     public List<Station> addStation(Station station) {
         if (station != null) {
+            updateWarningLevel(station);
             stations.add(station);
             Deque<Station> measurements = new ArrayDeque<>();
             measurements.addLast(copyStation(station));
@@ -190,25 +206,89 @@ public class SimulationService {
     }
 
     public Optional<List<Station>> getStationHistoricalData(String id) {
+        return getStationHistoricalData(id, null, null, null);
+    }
+
+    public Optional<List<Station>> getStationHistoricalData(
+            String id, String from, String to, Integer limit) {
         if (getStationById(id).isEmpty()) {
             return Optional.empty();
         }
 
+        LocalDateTime fromTime = parseFilterTime(from);
+        LocalDateTime toTime = parseFilterTime(to);
+        if (fromTime != null && toTime != null && fromTime.isAfter(toTime)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "'from' must be before or equal to 'to'");
+        }
+        if (limit != null && limit < 1) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "'limit' must be greater than zero");
+        }
+
         Deque<Station> measurements = stationHistory.get(id);
         synchronized (measurements) {
-            return Optional.of(
-                    measurements.stream()
-                            .map(this::copyStation)
-                            .toList()
-            );
+            List<Station> matchingMeasurements = measurements.stream()
+                    .filter(measurement -> {
+                        LocalDateTime timestamp = parseFilterTime(measurement.getTimestamp());
+                        return (fromTime == null || !timestamp.isBefore(fromTime))
+                                && (toTime == null || !timestamp.isAfter(toTime));
+                    })
+                    .map(this::copyStation)
+                    .toList();
+
+            if (limit != null && matchingMeasurements.size() > limit) {
+                matchingMeasurements = matchingMeasurements.subList(
+                        matchingMeasurements.size() - limit, matchingMeasurements.size());
+            }
+            return Optional.of(matchingMeasurements);
+        }
+    }
+
+    private LocalDateTime parseFilterTime(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+
+        try {
+            return OffsetDateTime.parse(value, DateTimeFormatter.ISO_DATE_TIME)
+                    .atZoneSameInstant(ZoneId.systemDefault())
+                    .toLocalDateTime();
+        } catch (DateTimeParseException offsetDateTimeException) {
+            try {
+                return LocalDateTime.parse(value, DateTimeFormatter.ISO_DATE_TIME);
+            } catch (DateTimeParseException localDateTimeException) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "Date-time filters must be ISO-8601 date-times",
+                        localDateTimeException
+                );
+            }
         }
     }
     public Integer getStationsCount() {
         return STATION_NAMES.length;
     }
+
+    public int getStationAlertsCount() {
+        return (int) stations.stream()
+                .filter(station -> station.getWarningLevel() == WarningLevel.WARNING
+                        || station.getWarningLevel() == WarningLevel.CRITICAL)
+                .count();
+    }
+
     public List<Station> getAllStations() {
         return stations;
     }
+
+    public List<Station> getStations(String river, Boolean isActive, WarningLevel warningLevel) {
+        return stations.stream()
+                .filter(station -> river == null || river.isBlank()
+                        || (station.getRiver() != null && station.getRiver().equalsIgnoreCase(river)))
+                .filter(station -> isActive == null
+                        || (station.getStatus() == Status.ACTIVE) == isActive)
+                .filter(station -> warningLevel == null || station.getWarningLevel() == warningLevel)
+                .toList();
+    }
+
     public void updateWarningLevel(Station station) {
         WarningLevel warningLevel = WarningLevel.NORMAL;
 

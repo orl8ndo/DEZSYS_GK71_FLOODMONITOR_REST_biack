@@ -3,6 +3,7 @@ package com.example.floodmonitor.model;
 public class Station {
     private String id;
     private String stationName;
+    private String river;
     private String timestamp;
     private double waterLevel;
     private double waterTemperature;
@@ -35,6 +36,8 @@ public class Station {
     public void setId(String id) { this.id = id; }
     public String getStationName() { return stationName; }
     public void setStationName(String stationName) { this.stationName = stationName; }
+    public String getRiver() { return river; }
+    public void setRiver(String river) { this.river = river; }
     public String getTimestamp() { return timestamp; }
     public void setTimestamp(String timestamp) { this.timestamp = timestamp; }
     public double getWaterLevel() { return waterLevel; }

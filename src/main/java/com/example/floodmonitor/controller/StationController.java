@@ -32,6 +32,25 @@ public class StationController {
             .map(ResponseEntity::ok)
             .orElse(ResponseEntity.notFound().build());
     }
+    // TODO
+    @GetMapping("/stations/{id}/measurements/latest")
+    public ResponseEntity<Station> getStationByIdLatestMeasurement(@PathVariable String id) {
+        return simulationService.getStationById(id)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
+    // TODO
+    @GetMapping("/stations/{id}/measurements")
+    public ResponseEntity<List<Station>> getStationByIdHistoricalData(@PathVariable String id) {
+        return simulationService.getStationHistoricalData(id)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
+    // TODO
+    @GetMapping("/alerts")
+    public ResponseEntity<Integer> getStationAlerts() {
+        return null;
+    }
     @GetMapping("/stations/count")
     public ResponseEntity<Integer> getStationsCount() {
         return ResponseEntity.ok(simulationService.getStationsCount());

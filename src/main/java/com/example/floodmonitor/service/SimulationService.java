@@ -8,8 +8,12 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
 
@@ -24,6 +28,48 @@ public class SimulationService {
     private final Random random = new Random();
 
     private final List<Station> stations = generateStations();
+    private final Map<String, Deque<Station>> stationHistory = initializeStationHistory();
+
+    private static final int MAX_HISTORY_PER_STATION = 1000;
+
+    private Map<String, Deque<Station>> initializeStationHistory() {
+        Map<String, Deque<Station>> history = new HashMap<>();
+        for (Station station : stations) {
+            Deque<Station> measurements = new ArrayDeque<>();
+            measurements.addLast(copyStation(station));
+            history.put(station.getId(), measurements);
+        }
+        return history;
+    }
+
+    private Station copyStation(Station station) {
+        return new Station(
+                station.getId(),
+                station.getStationName(),
+                station.getTimestamp(),
+                station.getWaterLevel(),
+                station.getWaterTemperature(),
+                station.getUnit(),
+                station.getWaterflow(),
+                station.getDischarge(),
+                station.getBatteryLevel(),
+                station.getPrecipitation(),
+                station.getStatus(),
+                station.getWarningLevel()
+        );
+    }
+
+    private void recordMeasurement(Station station) {
+        Deque<Station> measurements = stationHistory.computeIfAbsent(
+                station.getId(), key -> new ArrayDeque<>()
+        );
+        synchronized (measurements) {
+            measurements.addLast(copyStation(station));
+            if (measurements.size() > MAX_HISTORY_PER_STATION) {
+                measurements.removeFirst();
+            }
+        }
+    }
 
     public List<Station> generateStations() {
         List<Station> stations = new ArrayList<>();
@@ -74,7 +120,6 @@ public class SimulationService {
 
     @Scheduled(fixedRate = 500)
     public List<Station> simulateStations() {
-        int i = 0;
         for (Station station : stations) {
 
             // Deaktivierte oder ausgefallene Stationen überspringen
@@ -121,6 +166,8 @@ public class SimulationService {
             double temperature = station.getWaterTemperature();
             temperature += (random.nextDouble() * 2 - 1) * 0.01;
             station.setWaterTemperature(temperature);
+
+            recordMeasurement(station);
         }
 
         return stations;
@@ -129,6 +176,9 @@ public class SimulationService {
     public List<Station> addStation(Station station) {
         if (station != null) {
             stations.add(station);
+            Deque<Station> measurements = new ArrayDeque<>();
+            measurements.addLast(copyStation(station));
+            stationHistory.put(station.getId(), measurements);
         };
         return stations;
     }
@@ -137,6 +187,21 @@ public class SimulationService {
         return stations.stream()
             .filter(s -> s.getId().equals(id))
             .findFirst();
+    }
+
+    public Optional<List<Station>> getStationHistoricalData(String id) {
+        if (getStationById(id).isEmpty()) {
+            return Optional.empty();
+        }
+
+        Deque<Station> measurements = stationHistory.get(id);
+        synchronized (measurements) {
+            return Optional.of(
+                    measurements.stream()
+                            .map(this::copyStation)
+                            .toList()
+            );
+        }
     }
     public Integer getStationsCount() {
         return STATION_NAMES.length;

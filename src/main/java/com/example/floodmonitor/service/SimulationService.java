@@ -6,6 +6,7 @@ import com.example.floodmonitor.model.WarningLevel;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.http.HttpStatus;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
@@ -35,6 +36,8 @@ public class SimulationService {
     };
 
     private final Random random = new Random();
+    @Value("${simulation.enabled:true}")
+    private boolean simulationEnabled;
 
     private final List<Station> stations = generateStations();
     private final Map<String, Deque<Station>> stationHistory = initializeStationHistory();
@@ -132,6 +135,10 @@ public class SimulationService {
 
     @Scheduled(fixedRate = 1000)
     public List<Station> simulateStations() {
+        if (!simulationEnabled) {
+            return stations;
+        }
+
         for (Station station : stations) {
 
             // Deaktivierte oder ausgefallene Stationen überspringen
@@ -227,8 +234,11 @@ public class SimulationService {
         if (fromTime != null && toTime != null && fromTime.isAfter(toTime)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "'from' must be before or equal to 'to'");
         }
-        if (limit != null && limit < 1) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "'limit' must be greater than zero");
+        if (limit != null && (limit < 1 || limit > MAX_HISTORY_PER_STATION)) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "'limit' must be between 1 and " + MAX_HISTORY_PER_STATION
+            );
         }
 
         Deque<Station> measurements = stationHistory.get(id);

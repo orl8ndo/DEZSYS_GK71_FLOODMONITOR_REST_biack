@@ -42,7 +42,9 @@ public class StationController {
     // TODO
     @GetMapping("/stations/{id}/measurements/latest")
     public ResponseEntity<Station> getStationByIdLatestMeasurement(@PathVariable String id) {
-        return simulationService.getStationById(id)
+        return simulationService.getStationHistoricalData(id, null, null, 1)
+                .filter(measurements -> !measurements.isEmpty())
+                .map(measurements -> measurements.get(0))
                 .map(ResponseEntity::ok)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Station " + id + " was not found"));
